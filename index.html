@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bangalore Traffic Prediction</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-traffic-light"></i> Bangalore Traffic Prediction</h1>
+            <p>AI-powered traffic forecasting using real Bangalore traffic data</p>
+        </header>
+
+        <main>
+            <div class="card input-card">
+                <h2>Predict Traffic Conditions</h2>
+                <form id="prediction-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="date">Date</label>
+                            <input type="date" id="date" name="date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="time">Time</label>
+                            <input type="time" id="time" name="time" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="start-location">Start Location</label>
+                            <select id="start-location" name="start-location" required>
+                                <option value="" disabled selected>Select start location</option>
+                                <!-- Will be populated from API -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="end-location">Destination</label>
+                            <select id="end-location" name="end-location" required>
+                                <option value="" disabled selected>Select destination</option>
+                                <!-- Will be populated from API -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="weather">Weather Condition</label>
+                            <select id="weather" name="weather">
+                                <option value="Normal">Normal</option>
+                                <option value="Cloudy">Cloudy</option>
+                                <option value="Rainy">Rainy</option>
+                                <option value="Thunderstorm">Thunderstorm</option>
+                            </select>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <label for="event">Special Event?</label>
+                            <div class="toggle-switch">
+                                <input type="checkbox" id="event" name="event">
+                                <span class="slider"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="predict-btn">
+                        <i class="fas fa-chart-line"></i> Predict Traffic
+                    </button>
+                </form>
+            </div>
+
+            <div class="results-container hidden" id="results-container">
+                <div class="card map-card">
+                    <h2>Route Map</h2>
+                    <div id="map"></div>
+                    <div class="map-legend">
+                        <div class="legend-item">
+                            <span class="legend-color" style="background-color: #4CAF50;"></span>
+                            <span>Light</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background-color: #FFC107;"></span>
+                            <span>Moderate</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background-color: #FF9800;"></span>
+                            <span>Heavy</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background-color: #F44336;"></span>
+                            <span>Severe</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="results-grid">
+                    <div class="card prediction-card">
+                        <h2>Traffic Prediction</h2>
+                        <div class="prediction-result">
+                            <div class="gauge-container">
+                                <div class="gauge" id="traffic-gauge">
+                                    <div class="gauge-fill" id="gauge-fill"></div>
+                                </div>
+                                <div class="gauge-center">
+                                    <span id="traffic-level">--</span>
+                                </div>
+                            </div>
+                            <div class="prediction-details">
+                                <p id="prediction-explanation"></p>
+                                <div class="confidence">
+                                    <span>Confidence:</span>
+                                    <span id="confidence-value">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card factors-card">
+                        <h2>Contributing Factors</h2>
+                        <div class="factors-grid">
+                            <div class="factor" id="time-factor">
+                                <i class="fas fa-clock"></i>
+                                <h3>Time of Day</h3>
+                                <div class="factor-bar">
+                                    <div class="factor-fill"></div>
+                                </div>
+                            </div>
+                            <div class="factor" id="weather-factor">
+                                <i class="fas fa-cloud-rain"></i>
+                                <h3>Weather</h3>
+                                <div class="factor-bar">
+                                    <div class="factor-fill"></div>
+                                </div>
+                            </div>
+                            <div class="factor" id="day-factor">
+                                <i class="fas fa-calendar-day"></i>
+                                <h3>Day Type</h3>
+                                <div class="factor-bar">
+                                    <div class="factor-fill"></div>
+                                </div>
+                            </div>
+                            <div class="factor" id="event-factor">
+                                <i class="fas fa-calendar-star"></i>
+                                <h3>Events</h3>
+                                <div class="factor-bar">
+                                    <div class="factor-fill"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card recommendations-card">
+                        <h2>Recommendations</h2>
+                        <div class="recommendations" id="recommendations">
+                            <!-- Will be populated based on prediction -->
+                        </div>
+                    </div>
+
+                    <div class="card history-card">
+                        <h2>Search History</h2>
+                        <div class="history-list" id="history-list">
+                            <!-- Will be populated with search history -->
+                            <p class="empty-state">Your search history will appear here</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button id="export-btn" class="action-btn">
+                        <i class="fas fa-file-export"></i> Export Report
+                    </button>
+                    <button id="share-btn" class="action-btn">
+                        <i class="fas fa-share-alt"></i> Share
+                    </button>
+                    <button id="new-search-btn" class="action-btn primary">
+                        <i class="fas fa-search"></i> New Search
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2023 Bangalore Traffic Prediction | Powered by AI & Machine Learning</p>
+        </footer>
+    </div>
+
+    <!-- Share Modal -->
+    <div class="modal" id="share-modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Share This Prediction</h2>
+            <div class="share-options">
+                <button class="share-btn" data-platform="whatsapp">
+                    <i class="fab fa-whatsapp"></i> WhatsApp
+                </button>
+                <button class="share-btn" data-platform="twitter">
+                    <i class="fab fa-twitter"></i> Twitter
+                </button>
+                <button class="share-btn" data-platform="facebook">
+                    <i class="fab fa-facebook"></i> Facebook
+                </button>
+                <button class="share-btn" data-platform="email">
+                    <i class="fas fa-envelope"></i> Email
+                </button>
+            </div>
+            <div class="share-link">
+                <input type="text" id="share-link-input" readonly>
+                <button id="copy-link-btn">Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div class="loading-spinner" id="loading-spinner">
+        <div class="spinner"></div>
+        <p>Analyzing traffic patterns...</p>
+    </div>
+
+    <!-- Scripts -->
+    <!-- The Google Maps API key is injected by Flask from the environment for security.
+        Set GOOGLE_MAPS_API_KEY in your .env file or environment before running. -->
+    <script>
+        function initGoogleMapsAPI() {
+            console.log('Google Maps API loaded successfully');
+        }
+        function handleGoogleMapsError() {
+            console.error('Failed to load Google Maps API. Check your API key and network connection.');
+        }
+    </script>
+    <script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=places&callback=initGoogleMapsAPI" async defer onerror="handleGoogleMapsError()"></script>
+    <script src="script.js"></script>
+</body>
+</html>
