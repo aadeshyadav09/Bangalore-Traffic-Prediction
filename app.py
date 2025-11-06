@@ -4,6 +4,8 @@ import numpy as np
 from flask import Flask, request, jsonify, render_template, send_from_directory
 from flask_cors import CORS
 import joblib
+import requests
+from requests.exceptions import RequestException
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
@@ -504,9 +506,65 @@ def initialize():
     except Exception as e:
         logger.error(f"Initialization error: {str(e)}")
 
+
+def download_models_if_missing():
+    """Download model artifacts into the `models/` directory if they are missing.
+
+    Uses streaming download and logs progress. This is intentionally conservative
+    (doesn't overwrite existing files).
+    """
+    links = {
+        # These are the direct-download style Google Drive URLs provided earlier.
+        'traffic_model.pkl': 'https://drive.google.com/uc?id=1EAR0T2i_FBzH9U74cKdEW5H6UFiuKRqr',
+        'model.joblib': 'https://drive.google.com/uc?id=1M_-fzJLKwWKFnixLjOnbraC3dxfoAh6v'
+    }
+
+    os.makedirs('models', exist_ok=True)
+
+    for fname, url in links.items():
+        path = os.path.join('models', fname)
+        if os.path.exists(path):
+            logger.info(f"Model file already exists, skipping download: {fname}")
+            continue
+
+        logger.info(f"Attempting to download {fname} from {url}")
+        try:
+            with requests.get(url, stream=True, timeout=30) as r:
+                r.raise_for_status()
+                with open(path, 'wb') as f:
+                    for chunk in r.iter_content(chunk_size=8192):
+                        if chunk:
+                            f.write(chunk)
+            logger.info(f"Downloaded {fname} to {path}")
+        except RequestException as e:
+            logger.error(f"Failed to download {fname} from {url}: {e}")
+            # If download fails, remove partial file if present
+            try:
+                if os.path.exists(path):
+                    os.remove(path)
+            except Exception:
+                pass
+
+    # Quick integrity check for the primary expected model
+    primary = MODEL_PATH
+    if os.path.exists(primary):
+        try:
+            joblib.load(primary)
+            logger.info(f"Verified model can be loaded: {primary}")
+        except Exception as e:
+            logger.error(f"Downloaded model exists but failed to load: {e}")
+    else:
+        logger.warning(f"Primary model not present after download attempts: {primary}")
+
 if __name__ == '__main__':
     # Create models directory if it doesn't exist
     os.makedirs('models', exist_ok=True)
+    # Download any missing prebuilt models (if available) before training/initialization
+    try:
+        download_models_if_missing()
+    except Exception as e:
+        logger.error(f"Error during model download step: {e}")
+
     # Initialize model and related artifacts before serving requests
     initialize()
     
